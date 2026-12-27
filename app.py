@@ -14,7 +14,8 @@ G = 9.81
 st.set_page_config(page_title="Évacuateur de crue & bassin de dissipation", layout="wide")
 HERE = Path(__file__).parent
 
-FOND_OPACITE = 0.86   # opacité du voile blanc posé sur la photo : 0 = photo bien visible, 1 = photo invisible
+FOND_OPACITE_CLAIR = 0.86   # opacité du voile sur la photo en thème clair : 0 = photo bien visible, 1 = invisible
+FOND_OPACITE_SOMBRE = 0.82  # idem en thème sombre
 
 
 @st.cache_data
@@ -23,17 +24,33 @@ def lire_image_base64(chemin):
     return base64.b64encode(Path(chemin).read_bytes()).decode()
 
 
-def mettre_fond(opacite=FOND_OPACITE):
-    """Affiche la photo du barrage en arrière-plan, adoucie par un voile blanc semi-transparent."""
+def theme_actuel():
+    """Thème du visiteur : 'light', 'dark', ou None si Streamlit ne le dit pas (version ancienne)."""
+    try:
+        return st.context.theme.type
+    except Exception:
+        return None
+
+
+def mettre_fond():
+    """Photo de barrage en arrière-plan, sous un voile semi-transparent qui s'adapte au thème clair ou sombre,
+    pour que le texte reste toujours lisible."""
     for p in (HERE / "assets" / "fond_barrage.jpg", HERE / "fond_barrage.jpg"):
         if p.exists():
             img = lire_image_base64(str(p))
+            clair = "--voile: rgba(255,255,255,%s); --lateral: rgba(255,255,255,0.82); --panneau: rgba(255,255,255,0.45);" % FOND_OPACITE_CLAIR
+            sombre = "--voile: rgba(14,17,23,%s); --lateral: rgba(14,17,23,0.85); --panneau: rgba(14,17,23,0.45);" % FOND_OPACITE_SOMBRE
+            theme = theme_actuel()
+            variables = sombre if theme == "dark" else clair
+            auto = "" if theme in ("dark", "light") else "@media (prefers-color-scheme: dark) { .stApp { %s } }" % sombre
             st.markdown(f"""<style>
-            .stApp {{ background-image: linear-gradient(rgba(255,255,255,{opacite}), rgba(255,255,255,{opacite})),
-                      url("data:image/jpeg;base64,{img}");
+            .stApp {{ {variables}
+                      background-image: linear-gradient(var(--voile), var(--voile)), url("data:image/jpeg;base64,{img}");
                       background-size: cover; background-position: center; background-attachment: fixed; }}
+            {auto}
             [data-testid="stHeader"] {{ background: transparent; }}
-            [data-testid="stSidebar"] {{ background-color: rgba(255,255,255,0.80); }}
+            [data-testid="stSidebar"] {{ background-color: var(--lateral); }}
+            .block-container, [data-testid="stMainBlockContainer"] {{ background-color: var(--panneau); border-radius: 12px; }}
             </style>""", unsafe_allow_html=True)
             return
 
