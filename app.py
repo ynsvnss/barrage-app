@@ -93,7 +93,6 @@ with st.sidebar:
     st.markdown("**Réalisé par**  \nIZIKI Youness  \nANEJJAR Faissal  \nAIT BEN OUAHMAN Nouh  \nBOUHOUCH Marwa  \nZOUBAIRI Yassir")
     st.markdown("**Encadré par**  \nPr. Dr. MORABBI Ali")
     st.caption("EMSI Marrakech · Année universitaire 2026/2027")
-    st.caption("Image de fond : barrage de Shasta (Californie)")
 hl, hr = st.columns([1, 4])
 if LOGO:
     hl.image(LOGO, width=200)
