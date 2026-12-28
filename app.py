@@ -14,8 +14,23 @@ G = 9.81
 st.set_page_config(page_title="Évacuateur de crue & bassin de dissipation", layout="wide")
 HERE = Path(__file__).parent
 
-FOND_OPACITE_CLAIR = 0.86   # opacité du voile sur la photo en thème clair : 0 = photo bien visible, 1 = invisible
-FOND_OPACITE_SOMBRE = 0.82  # idem en thème sombre
+FOND_OPACITE = 0.82   # opacité du voile sombre posé sur la photo : 0 = photo bien visible, 1 = photo invisible
+
+# Quand le PC du visiteur est en mode clair, Streamlit affiche des couleurs claires : ce style les remplace
+# par les couleurs du thème sombre, pour que l'interface soit toujours sombre.
+STYLE_FORCE_SOMBRE = """
+html, body, .stApp { color-scheme: dark; }
+.stApp, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp li, .stApp label, .stApp span,
+[data-testid="stMarkdownContainer"] *, [data-testid="stWidgetLabel"] *, [data-testid="stCaptionContainer"] *,
+[data-testid="stMetric"] *, [data-testid="stExpander"] summary *, [data-baseweb="tab"] *, [data-testid="stSidebar"] *,
+[data-testid="stRadio"] *, [data-testid="stCheckbox"] *, [data-testid="stHeader"] * { color: #fafafa !important; }
+input, textarea, [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"],
+[data-baseweb="select"] > div, [data-testid="stNumberInput"] button, [data-testid="stFileUploader"] section,
+.stButton button, .stDownloadButton button { background-color: #262730 !important; color: #fafafa !important;
+                                              border-color: rgba(250,250,250,0.2) !important; }
+[data-testid="stExpander"] { background-color: rgba(38,39,48,0.6) !important; border-color: rgba(250,250,250,0.2) !important; }
+[data-testid="stAlert"] { background-color: rgba(38,39,48,0.92) !important; }
+"""
 
 
 @st.cache_data
@@ -33,24 +48,26 @@ def theme_actuel():
 
 
 def mettre_fond():
-    """Photo de barrage en arrière-plan, sous un voile semi-transparent qui s'adapte au thème clair ou sombre,
-    pour que le texte reste toujours lisible."""
+    """Photo de barrage en arrière-plan, sous un voile sombre semi-transparent. L'interface est toujours sombre,
+    que le PC du visiteur soit en mode clair ou sombre."""
     for p in (HERE / "assets" / "fond_barrage.jpg", HERE / "fond_barrage.jpg"):
         if p.exists():
             img = lire_image_base64(str(p))
-            clair = "--voile: rgba(255,255,255,%s); --lateral: rgba(255,255,255,0.82); --panneau: rgba(255,255,255,0.45);" % FOND_OPACITE_CLAIR
-            sombre = "--voile: rgba(14,17,23,%s); --lateral: rgba(14,17,23,0.85); --panneau: rgba(14,17,23,0.45);" % FOND_OPACITE_SOMBRE
             theme = theme_actuel()
-            variables = sombre if theme == "dark" else clair
-            auto = "" if theme in ("dark", "light") else "@media (prefers-color-scheme: dark) { .stApp { %s } }" % sombre
+            if theme == "dark":
+                force = ""                                                  # déjà sombre : rien à corriger
+            elif theme == "light":
+                force = STYLE_FORCE_SOMBRE                                  # clair : on force les couleurs sombres
+            else:
+                force = "@media (prefers-color-scheme: light) { %s }" % STYLE_FORCE_SOMBRE   # inconnu : on suit le PC
             st.markdown(f"""<style>
-            .stApp {{ {variables}
+            .stApp {{ --voile: rgba(14,17,23,{FOND_OPACITE}); --lateral: rgba(14,17,23,0.85); --panneau: rgba(14,17,23,0.45);
                       background-image: linear-gradient(var(--voile), var(--voile)), url("data:image/jpeg;base64,{img}");
                       background-size: cover; background-position: center; background-attachment: fixed; }}
-            {auto}
             [data-testid="stHeader"] {{ background: transparent; }}
             [data-testid="stSidebar"] {{ background-color: var(--lateral); }}
             .block-container, [data-testid="stMainBlockContainer"] {{ background-color: var(--panneau); border-radius: 12px; }}
+            {force}
             </style>""", unsafe_allow_html=True)
             return
 
@@ -70,12 +87,13 @@ LOGO = find_logo()
 with st.sidebar:
     if LOGO:
         st.image(LOGO, width=280)
-    st.markdown("### Mini-projet CFD")
+    st.markdown("### Projet CFD")
     st.markdown("*Dans le cadre du module « Ouvrages hydrauliques et GIRE »*")
     st.markdown("**Évacuateur de crue, vannes et bassin de dissipation**")
     st.markdown("**Réalisé par**  \nIZIKI Youness  \nANEJJAR Faissal  \nAIT BEN OUAHMAN Nouh  \nBOUHOUCH Marwa  \nZOUBAIRI Yassir")
     st.markdown("**Encadré par**  \nPr. Dr. MORABBI Ali")
     st.caption("EMSI Marrakech · Année universitaire 2026/2027")
+    st.caption("Image de fond : barrage de Shasta (Californie)")
 hl, hr = st.columns([1, 4])
 if LOGO:
     hl.image(LOGO, width=200)
